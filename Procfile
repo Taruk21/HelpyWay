@@ -1,1 +1,1 @@
-web: gunicorn app:app
+web: watchmedo auto-restart --directory=. --pattern="*.py" --recursive -- python app.py
