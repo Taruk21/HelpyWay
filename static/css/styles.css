@@ -848,46 +848,72 @@ body::before {
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Map Markers */
+/* Map Markers - Enhanced Dark Theme */
 .hazard-marker {
-    border: 2px solid var(--text-primary);
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--danger-color);
     border-radius: 50%;
-    box-shadow: var(--shadow-medium);
-    transition: all 0.3s ease;
-    backdrop-filter: var(--blur-light);
-    background: var(--card-bg);
+    box-shadow: 0 4px 16px rgba(220, 53, 69, 0.4), 0 0 20px rgba(220, 53, 69, 0.2);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: var(--blur-medium);
+    background: linear-gradient(135deg, var(--card-bg) 0%, var(--card-bg-hover) 100%);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.hazard-marker::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(45deg, transparent 30%, rgba(220, 53, 69, 0.1) 50%, transparent 70%);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.hazard-marker:hover::before {
+    opacity: 1;
 }
 
 .hazard-marker:hover {
-    transform: scale(1.15);
-    box-shadow: var(--shadow-strong);
-    border-color: var(--text-secondary);
+    transform: scale(1.2);
+    box-shadow: 0 8px 24px rgba(220, 53, 69, 0.5), 0 0 30px rgba(220, 53, 69, 0.3);
+    border-color: #ff4757;
+    background: linear-gradient(135deg, var(--card-bg-hover) 0%, #1a1e24 100%);
 }
 
-.hazard-popup {
-    min-width: 200px;
-    border-radius: 12px;
-    box-shadow: var(--shadow-strong);
-    backdrop-filter: var(--blur-medium);
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
+.hazard-marker i {
+    color: var(--danger-color);
+    font-size: 1.2rem;
+    z-index: 1;
+    text-shadow: 0 0 10px rgba(220, 53, 69, 0.5);
+    transition: all 0.3s ease;
 }
 
-.route-info-popup {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    box-shadow: var(--shadow-medium);
-    backdrop-filter: var(--blur-medium);
+.hazard-marker:hover i {
+    color: #ff4757;
+    transform: scale(1.1);
+    text-shadow: 0 0 15px rgba(255, 71, 87, 0.7);
 }
 
-.route-info {
-    padding: 16px;
-    color: var(--text-primary);
+.hazard-marker.pulse {
+    animation: hazardPulse 2s infinite;
 }
 
-.leaflet-control-zoom {
-    display: none !important;
+@keyframes hazardPulse {
+    0%, 100% { 
+        transform: scale(1);
+        box-shadow: 0 4px 16px rgba(220, 53, 69, 0.4), 0 0 20px rgba(220, 53, 69, 0.2);
+    }
+    50% { 
+        transform: scale(1.05);
+        box-shadow: 0 6px 20px rgba(220, 53, 69, 0.6), 0 0 25px rgba(220, 53, 69, 0.4);
+    }
 }
 
 /* Leaflet Override */
@@ -982,4 +1008,9 @@ body::before {
 .metric-card:hover {
     background: var(--card-bg-hover);
     border-color: var(--border-hover);
+}
+
+/* Hide zoom control */
+.leaflet-control-zoom {
+    display: none !important;
 }
