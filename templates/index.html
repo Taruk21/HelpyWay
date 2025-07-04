@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>HelpyWay</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Leaflet for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <!-- Leaflet Routing Machine for navigation -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    
+</head>
+<body>
+    <div class="main-container">
+        <!-- Top Navigation -->
+        <div class="top-nav">
+            <div class="brand">
+                <i class="fas fa-map-marker-alt"></i>
+                <span>HelpyWay</span>
+            </div>
+            <div class="location-status" id="locationStatus">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Konum alınıyor...</span>
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div id="map"></div>
+
+        <!-- Floating Controls -->
+        <div class="floating-controls">
+            <div class="control-group">
+                <button class="control-btn" id="locationPermissionBtn" style="display: none;" title="Konum İzni">
+                    <i class="fas fa-location-arrow"></i>
+                </button>
+            </div>
+            <div class="control-group">
+                <button class="control-btn" id="routeToggle" title="Rota">
+                    <i class="fas fa-route"></i>
+                </button>
+                <button class="control-btn" id="clearRoute" style="display: none;" title="Temizle">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Panel -->
+        <div class="bottom-panel" id="bottomPanel">
+            <div class="panel-handle" onclick="toggleBottomPanel()">
+            </div>
+            <div class="panel-content">
+                <!-- Status Cards -->
+                <div class="status-row">
+                    <div class="status-card success">
+                        <i class="fas fa-list"></i>
+                        <h6>Kayıt</h6>
+                        <div class="value" id="trackCount">0</div>
+                    </div>
+                    <div class="status-card warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h6>Tehlikeler</h6>
+                        <div class="value" id="hazardCount">0</div>
+                    </div>
+                    <div class="status-card info">
+                        <i class="fas fa-clock"></i>
+                        <h6>Durum</h6>
+                        <div class="value" id="sessionStatus">Hazır</div>
+                    </div>
+                </div>
+
+                <!-- Quick Hazard Buttons -->
+                <div class="quick-hazards">
+                    <h6><i class="fas fa-bolt"></i> Hızlı Tehlike Bildirimi</h6>
+                    <div class="hazard-grid" id="quickHazardButtons">
+                        <!-- Buttons will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- History Section -->
+                <div class="history-section">
+                    <h6>
+                        <span><i class="fas fa-history"></i> Konum Geçmişi</span>
+                        <button class="btn btn-outline-secondary btn-sm" id="refreshHistoryBtn">
+                            <i class="fas fa-sync-alt me-1"></i>Yenile
+                        </button>
+                    </h6>
+                    <div class="history-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Zaman</th>
+                                    <th>Konum</th>
+                                    <th>Doğruluk</th>
+                                </tr>
+                            </thead>
+                            <tbody id="locationHistoryTable">
+                                <tr>
+                                    <td colspan="3" style="text-align: center; color: rgba(255, 255, 255, 0.5); padding: 32px;">
+                                        <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 12px; display: block;"></i>
+                                        Henüz konum kaydı yok
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hazard Modal -->
+    <div class="modal fade" id="hazardModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-exclamation-triangle me-2" style="color: var(--warning-color);"></i>
+                        Tehlike Bildirimi
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="hazardForm">
+                        <div class="mb-3">
+                            <label for="hazardType" class="form-label">
+                                <i class="fas fa-list me-1" style="color: var(--primary-color);"></i>
+                                Tehlike Tipi
+                            </label>
+                            <select class="form-select" id="hazardType" required>
+                                <option value="">Tehlike türünü seçin...</option>
+                                <option value="animal">🐾 Yolda Hayvan</option>
+                                <option value="tire">🛞 Yol Üzerinde Lastik</option>
+                                <option value="car_part">🔧 Araç Parçası</option>
+                                <option value="debris">⚠️ Enkaz/Moloz</option>
+                                <option value="pothole">🕳️ Çukur</option>
+                                <option value="accident">🚗 Trafik Kazası</option>
+                                <option value="other">🔹 Diğer</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="hazardSeverity" class="form-label">
+                                <i class="fas fa-thermometer-half me-1" style="color: var(--warning-color);"></i>
+                                Tehlike Seviyesi
+                            </label>
+                            <select class="form-select" id="hazardSeverity" required>
+                                <option value="low">🟢 Düşük - Dikkat gerekiyor</option>
+                                <option value="medium">🟡 Orta - Yavaşlama gerekiyor</option>
+                                <option value="high">🟠 Yüksek - Rota değişimi öneriliyor</option>
+                                <option value="critical">🔴 Kritik - Yol kapanmış</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="hazardDescription" class="form-label">
+                                <i class="fas fa-comment me-1" style="color: var(--info-color);"></i>
+                                Açıklama (İsteğe Bağlı)
+                            </label>
+                            <textarea class="form-control" id="hazardDescription" rows="3" placeholder="Tehlike hakkında ek bilgi..."></textarea>
+                        </div>
+                        <div class="alert alert-info d-flex align-items-center" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px;">
+                            <i class="fas fa-info-circle me-2" style="color: var(--info-color);"></i>
+                            <div>
+                                <strong>Konum:</strong> <span id="hazardLocationText">Koordinatlar yükleniyor...</span>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>İptal
+                    </button>
+                    <button type="button" class="btn btn-danger" id="submitHazardBtn">
+                        <i class="fas fa-exclamation-triangle me-1"></i>Tehlikeyi Bildir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        <div id="alertToast" class="toast" role="alert">
+            <div class="toast-header">
+                <i class="fas fa-bell me-2" style="color: var(--primary-color);"></i>
+                <strong class="me-auto" id="toastTitle">HelpyWay</strong>
+                <small class="text-muted">şimdi</small>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                Bildirim mesajı burada görünecek
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <script>
+
+        
+        // Toggle bottom panel
+        function toggleBottomPanel() {
+            const panel = document.getElementById('bottomPanel');
+            panel.classList.toggle('open');
+        }
+
+        // Mock functions for demo purposes
+        function clearHistory() {
+            const tbody = document.getElementById('locationHistoryTable');
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="3" style="text-align: center; color: rgba(255, 255, 255, 0.5); padding: 32px;">
+                        <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 12px; display: block;"></i>
+                        Henüz konum kaydı yok
+                    </td>
+                </tr>
+            `;
+            showToast('Geçmiş temizlendi', 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('alertToast');
+            const toastTitle = document.getElementById('toastTitle');
+            const toastMessage = document.getElementById('toastMessage');
+
+            const typeConfig = {
+                success: { title: '✅ Başarılı', class: 'text-success' },
+                error: { title: '❌ Hata', class: 'text-danger' },
+                warning: { title: '⚠️ Uyarı', class: 'text-warning' },
+                info: { title: 'ℹ️ Bilgi', class: 'text-info' }
+            };
+
+            const config = typeConfig[type] || typeConfig.info;
+            toastTitle.textContent = config.title;
+            toastTitle.className = `me-auto ${config.class}`;
+            toastMessage.textContent = message;
+
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+        }
+
+        // Initialize demo data
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add some demo hazard buttons
+            const hazardButtons = document.getElementById('quickHazardButtons');
+            const hazardTypes = [
+                { type: 'animal', icon: '🐾', label: 'Hayvan' },
+                { type: 'tire', icon: '🛞', label: 'Lastik' },
+                { type: 'car_part', icon: '🔧', label: 'Araç Parçası' },
+                { type: 'debris', icon: '⚠️', label: 'Enkaz' },
+                { type: 'pothole', icon: '🕳️', label: 'Çukur' },
+                { type: 'accident', icon: '🚗', label: 'Kaza' }
+            ];
+
+            hazardTypes.forEach(hazard => {
+                const button = document.createElement('button');
+                button.className = 'hazard-btn';
+                button.setAttribute('data-type', hazard.type);
+                button.innerHTML = `
+                    <div class="hazard-btn-content">
+                        <div class="hazard-icon">${hazard.icon}</div>
+                        <div class="hazard-label">${hazard.label}</div>
+                    </div>
+                `;
+                button.onclick = () => showToast(`${hazard.label} bildirimi hazırlanıyor...`, 'info');
+                hazardButtons.appendChild(button);
+            });
+
+            showToast('HelpyWay başarıyla yüklendi', 'success');
+        });
+        
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Routing Machine for navigation -->
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    <script src="{{ url_for('static', filename='js/location-tracker-fixed.js') }}"></script>
+</body>
+</html>
